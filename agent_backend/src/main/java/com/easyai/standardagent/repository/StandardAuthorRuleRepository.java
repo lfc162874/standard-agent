@@ -1,0 +1,12 @@
+package com.easyai.standardagent.repository;
+
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.easyai.standardagent.domain.StandardAuthorRule;
+import org.apache.ibatis.annotations.Mapper;
+
+/**
+ * 标准编写规则库数据访问接口。
+ */
+@Mapper
+public interface StandardAuthorRuleRepository extends BaseMapper<StandardAuthorRule> {
+}

@@ -1,0 +1,62 @@
+
+services:
+  solrServer:
+    container_name: solrServer
+    hostname: solrServer
+    image: eclipse-temurin:21-jre-alpine
+
+    restart: unless-stopped
+
+    working_dir: /opt/solr
+
+    # 绝对路径并确保权限
+    command:
+      - /bin/sh
+      - -c
+      - |
+        # 确保启动脚本有执行权限
+        chmod -R 755 /opt/solr/bin/solr
+        # 启动 Solr (后台启动)
+        /opt/solr/bin/solr start -p 8983
+
+    environment:
+      - TZ=Asia/Shanghai
+      - SOLR_HOME=/opt/solr/server/solr
+      - SOLR_JAVA_MEM=-Xms2g -Xmx2g
+
+    volumes:
+      - "/data/apps/solr/solr-8.8.2:/opt/solr"
+      # 挂载数据目录，保留已有数据
+      - "/data/apps/solr/solr-8.8.2/server/solr:/opt/solr/server/solr/data"
+      - "/etc/localtime:/etc/localtime:ro"
+
+    ports:
+      - "8983:8983"
+
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4g
+
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8983/solr/admin/info/system || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+    security_opt:
+      - no-new-privileges:true
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "10"
+
+    networks:
+      - backend
+
+networks:
+  backend:
+    driver: bridge

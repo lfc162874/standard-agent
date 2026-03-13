@@ -1,0 +1,10 @@
+/target/
+*.iml
+.idea/
+.DS_Store
+
+# Logs
+*.log
+
+# Maven wrapper cache (if generated)
+.mvn/wrapper/maven-wrapper.jar

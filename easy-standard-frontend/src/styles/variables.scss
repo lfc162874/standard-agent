@@ -1,0 +1,22 @@
+$layout-header-height: 64px;
+$layout-sidebar-width: 248px;
+$z-index-header: 20;
+$z-index-modal: 50;
+
+:root {
+  --color-primary: #2f6fed;
+  --color-primary-soft: #e7efff;
+  --color-success: #17a673;
+  --color-warning: #d98324;
+  --color-danger: #d64545;
+
+  --color-text-primary: #0f1c30;
+  --color-text-secondary: #4e5b70;
+  --color-text-muted: #6f7f96;
+
+  --color-surface: #ffffff;
+  --color-surface-muted: #f4f7fc;
+  --color-border: #dce5f2;
+
+  --shadow-card: 0 16px 30px rgba(23, 39, 66, 0.08);
+}

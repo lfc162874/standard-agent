@@ -1,0 +1,22 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=MySQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  sql:
+    init:
+      mode: always
+
+security:
+  jwt:
+    secret: StandardAgentJwtSecretKeyPleaseChangeInProduction1234567890
+    expire-seconds: 7200
+    refresh-expire-seconds: 604800
+
+agent:
+  model:
+    provider: mock
+  vector:
+    enabled: true
+    store: memory

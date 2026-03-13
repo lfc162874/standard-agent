@@ -1,0 +1,238 @@
+spring:
+  application:
+    name: standard-agent-backend
+  output:
+    ansi:
+      enabled: ALWAYS
+  datasource:
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/db_standard_agent?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+  sql:
+    init:
+      mode: never
+  servlet:
+    multipart:
+      max-file-size: ${FILE_PARSE_MAX_FILE_SIZE:50MB}
+      max-request-size: ${FILE_PARSE_MAX_REQUEST_SIZE:55MB}
+  redis:
+    host: localhost
+    port: 6379
+    timeout: 3s
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    listener:
+      # 启动时若监听Topic不存在则直接失败，避免出现“消费者在跑但无分区”的隐性故障。
+      missing-topics-fatal: true
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        max.block.ms: 8000
+        delivery.timeout.ms: 10000
+        request.timeout.ms: 5000
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      auto-offset-reset: earliest
+  ai:
+    dashscope:
+      # DashScope API Key，可通过环境变量覆盖。
+      api-key: ${DASHSCOPE_API_KEY:}
+      chat:
+        options:
+          # 聊天模型：默认 qwen3-plus，可通过环境变量覆盖。
+          model: ${DASHSCOPE_CHAT_MODEL:qwen3.5-plus}
+          temperature: 0.7
+      embedding:
+        options:
+          # 向量模型：默认 text-embedding-v4，可通过环境变量覆盖。
+          model: ${DASHSCOPE_EMBEDDING_MODEL:text-embedding-v4}
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+
+server:
+  port: 38888
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+
+agent:
+  model:
+    provider: dashscope
+    timeout-ms: 10000
+  file:
+    enabled: ${FILE_PARSE_ENABLED:true}
+    # 单文件最大字节数，默认 50MB
+    max-file-size: ${FILE_PARSE_MAX_FILE_SIZE_BYTES:52428800}
+    allowed-extensions:
+      - pdf
+      - jpg
+      - jpeg
+      - png
+    storage:
+      # oss：阿里云OSS（默认）；local：本地存储（仅开发联调）
+      provider: ${FILE_PARSE_STORAGE_PROVIDER:oss}
+      local-base-dir: ${FILE_PARSE_LOCAL_BASE_DIR:/tmp/standard-agent-file-storage}
+      endpoint: ${OSS_ENDPOINT:oss-cn-huhehaote.aliyuncs.com}
+      bucket-name: ${OSS_BUCKET_NAME:}
+      access-key-id: ${OSS_ACCESS_KEY_ID:}
+      access-key-secret: ${OSS_ACCESS_KEY_SECRET:}
+      security-token: ${OSS_SECURITY_TOKEN:}
+      # 可选：若配置了OSS自定义域名，填完整前缀（如 https://files.example.com）
+      public-url-prefix: ${OSS_PUBLIC_URL_PREFIX:}
+      object-prefix: ${FILE_PARSE_OBJECT_PREFIX:/agent-file}
+    ocr:
+      base-url: ${GLM_OCR_BASE_URL:https://open.bigmodel.cn/api/paas/v4/layout_parsing}
+      model: ${GLM_OCR_MODEL:glm-ocr}
+      api-key: ${GLM_OCR_API_KEY:}
+      timeout-ms: ${GLM_OCR_TIMEOUT_MS:45000}
+      mock-enabled: ${GLM_OCR_MOCK_ENABLED:false}
+    queue:
+      topic: ${FILE_PARSE_TOPIC:file_parse_topic}
+      group-id: ${FILE_PARSE_GROUP_ID:standard-agent-file-parsers}
+      consumer-enabled: ${FILE_PARSE_CONSUMER_ENABLED:true}
+      partitions: ${FILE_PARSE_TOPIC_PARTITIONS:1}
+      replicas: ${FILE_PARSE_TOPIC_REPLICAS:1}
+    vector:
+      index-name: ${FILE_PARSE_VECTOR_INDEX:standard_file_vector_index}
+  memory:
+    max-messages: 20
+    max-context-tokens: 6000
+    redis-ttl-minutes: 30
+  vector:
+    enabled: true
+    store: elasticsearch
+    page-size: 100
+    batch-size: 50
+    chunk-max-chars: 1600
+    embedding-dims: 1024
+    embedding-retry-times: 3
+    embedding-retry-base-delay-ms: 300
+    index:
+      meta-prefix: standard_meta_index_v
+      clause-prefix: standard_clause_index_v
+      meta-alias: standard_meta_current
+      # 当前若未建设条款索引，可先置空，仅启用元数据检索，避免无效告警。
+      clause-alias:
+    queue:
+      topic: ${VECTOR_TASK_TOPIC:agent-vector-build-task}
+      group-id: ${VECTOR_TASK_GROUP_ID:standard-agent-vector-builders-v2}
+      # 是否启用向量构建任务Kafka消费者（排障时可临时关闭）。
+      consumer-enabled: ${VECTOR_TASK_CONSUMER_ENABLED:true}
+    search:
+      # 向量检索模式：knn_hnsw（HNSW近邻）或 script_score（精确但慢）
+      mode: knn_hnsw
+      # 候选集大小，越大通常召回越稳，但延迟更高；建议 80~300 按数据量调参
+      num-candidates: 120
+      # KNN 不兼容或失败时自动回退 script_score，保障可用性
+      fallback-to-script-score: true
+  kafka-monitor:
+    # Topic 列表分页大小上限。
+    max-topic-page-size: 100
+    # Consumer Group 列表分页大小上限。
+    max-consumer-group-page-size: 100
+    # 最近消息最多允许查询条数。
+    max-recent-message-count: 50
+    # 最近消息单条Value最大长度，超过将截断返回。
+    max-message-value-length: 4000
+    # Lag 查询最小时间间隔（秒），用于限制高频监控查询。
+    lag-query-min-interval-seconds: 3
+    # 最近消息读取时每次poll超时（毫秒）。
+    consumer-poll-timeout-ms: 1200
+    # 最近消息读取最多poll轮次。
+    consumer-poll-max-rounds: 5
+    # Kafka AdminClient 请求超时时间（秒）。
+    admin-timeout-seconds: 8
+    # Kafka 监控模块可访问角色。
+    allowed-roles:
+      - ADMIN
+      - OPS
+      - DEV
+  rag:
+    enabled: true
+    top-k: 5
+    max-context-chars: 6000
+    reference-text-max-chars: 300
+    min-score:
+    # 当前阶段先关闭引用回传，避免把检索命中结果当成“真实条款引用”展示
+    return-references: false
+  query:
+    # 未传 fileIds 时，自动筛选的候选文件上限
+    max-auto-files: 20
+    # Agent 检索默认 topK
+    default-top-k: 8
+    # Agent 检索最大 topK
+    max-top-k: 20
+    # Prompt 注入证据的最大字符预算
+    max-context-chars: 10000
+    # 单条证据最大长度
+    max-evidence-content-chars: 1000
+    # 单 Tool 超时时间（毫秒）
+    tool-timeout-ms: 2500
+    # 关键词回退检索最大命中数
+    max-keyword-fallback-hits: 8
+  standard-authoring:
+    enabled: true
+    # 章节并行执行最大并发
+    max-section-parallelism: 4
+    # 章节写作默认证据检索 topK
+    default-top-k: 8
+    # 单章节允许最大耗时（秒）
+    section-timeout-seconds: 120
+    # 单任务允许最大耗时（秒）
+    task-timeout-seconds: 1800
+    queue:
+      # 标准编写任务 Kafka Topic
+      topic: ${STD_AUTHOR_TASK_TOPIC:agent.standard.authoring.task}
+      # 标准编写任务消费者组
+      group-id: ${STD_AUTHOR_TASK_GROUP_ID:standard-agent-authoring-workers}
+      # 是否启用标准编写消费者
+      consumer-enabled: ${STD_AUTHOR_TASK_CONSUMER_ENABLED:true}
+      # Topic 分区数（自动建 Topic 使用）
+      partitions: ${STD_AUTHOR_TASK_TOPIC_PARTITIONS:1}
+      # Topic 副本数（自动建 Topic 使用）
+      replicas: ${STD_AUTHOR_TASK_TOPIC_REPLICAS:1}
+    export:
+      # 预留模板路径（Phase1 暂未强依赖）
+      template-path: ${STD_AUTHOR_TEMPLATE_PATH:classpath:templates/standard_template.docx}
+      # Word 导出文件存储前缀
+      object-prefix: ${STD_AUTHOR_EXPORT_OBJECT_PREFIX:/standard/generated}
+
+elasticsearch:
+  uris: http://localhost:9200
+
+security:
+  jwt:
+    secret: ${JWT_SECRET:change-me-in-production}
+    expire-seconds: ${JWT_EXPIRE_SECONDS:7200}
+    refresh-expire-seconds: ${JWT_REFRESH_EXPIRE_SECONDS:604800}
+
+app:
+  auth:
+    bootstrap-admin-enabled: true
+
+logging:
+  level:
+    root: info
+    com.easyai.standardagent: info
+    com.easyai.standardagent.service.impl.VectorMaintenanceServiceImpl: debug
+    com.easyai.standardagent.vector.ElasticsearchVectorIndexStore: debug
+    com.easyai.standardagent.service.impl.StandardAuthoringServiceImpl: debug
+    com.easyai.standardagent.standardauthoring: debug
+    org.springframework.kafka: debug
+    org.apache.kafka.clients.consumer: info
+    org.apache.kafka.clients.NetworkClient: info
+  pattern:
+    console: "%clr(%d{yyyy-MM-dd HH:mm:ss.SSS}){faint} %clr([%thread]){magenta} %clr(%-5level){green} %clr(%logger{36}){cyan} %clr([traceId=%X{traceId}]){yellow} - %msg%n%wEx"

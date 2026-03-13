@@ -1,0 +1,25 @@
+# OS / IDE
+.DS_Store
+.idea/
+*.iml
+
+# Local env
+.env
+.env.*
+*.local
+
+# Build / deps
+**/node_modules/
+**/dist/
+**/coverage/
+**/target/
+
+# Python cache
+**/__pycache__/
+*.pyc
+
+# Local Maven repo cache used in this workspace
+.m2-local/
+
+# Logs
+*.log

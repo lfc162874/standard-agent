@@ -1,0 +1,85 @@
+ 
+# 服务定义
+services:
+  ynstdDuplicateServer:
+    # 容器名称
+    container_name: ynstdDuplicateServer 
+    # 容器主机名（用于容器间通信）
+    hostname: ynstdDuplicateServer 
+    # 使用轻量级 Alpine 镜像
+    image: eclipse-temurin:21-jre-alpine 
+    # 重启策略：仅在非主动停止时自动重启（比 always 更灵活）
+    restart: unless-stopped 
+    # 容器启动命令（覆盖镜像默认命令）
+    working_dir: /app  # 设置工作目录
+    command:
+      - 'java'
+      - '-Xms8g' # 初始堆内存
+      - '-Xmx8g' # 最大堆内存
+      - '-XX:NewRatio=2'
+      - '-XX:SurvivorRatio=8'
+      - '-XX:+UseG1GC'
+      - '-XX:MaxGCPauseMillis=200'
+      - '-XX:+UseStringDeduplication'
+      - '-XX:+HeapDumpOnOutOfMemoryError'
+      - '-jar'
+      - 'ynstd-duplicate-server.jar' 
+      - '--spring.profiles.active=prod'
+      - '--mpw.key=ynbhy12312312325'
+ 
+    # 挂载卷配置
+    volumes:
+      # 将本地 JAR 文件挂载到容器内（需保持路径一致）
+      - "./ynstd-duplicate-server/ynstd-duplicate-server.jar:/app/ynstd-duplicate-server.jar" 
+      # 同步宿主机时间到容器（只读模式，避免误修改）
+      - "/etc/localtime:/etc/localtime:ro"
+      - "/nfs/std/:/nfs/std/" 
+      - "./HanLP/:/app/HanLP/"
+      - "./license.xml:/app/license.xml" 
+      - "./outputs/:/home/yn_chachogn/backend/pdftoword1/pdftoword/outputs/" 
+      - "/home/yn_chachogn/backend/file/template/:/home/yn_chachogn/backend/file/template/" 
+
+    # 端口映射（宿主机端口:容器端口）
+    ports:
+      - "49008:8080"
+ 
+    # 环境变量配置（优先级高于镜像内变量）
+    environment:
+      - TZ=Asia/Shanghai       # 设置容器时区 
+      - MAX_UPLOAD_SIZE=200m   # 限制文件上传大小 
+      - JVM_XMS=8g         # 初始堆内存值
+      - JVM_XMX=8g         # 最大堆内存值 
+ 
+    # 健康检查配置（定期检测服务可用性）
+#    healthcheck:
+#      test: ["CMD-SHELL", "curl -f http://localhost:48000/actuator/health || exit 1"]
+#      interval: 30s  # 每 30 秒检查一次 
+#      timeout: 5s    # 超时时间 5 秒 
+#      retries: 3     # 失败重试 3 次后标记为不健康 
+ 
+    # 资源限制（防止容器耗尽宿主机资源）
+    deploy:
+      resources:
+        limits:
+          cpus: '8'     # 限制最多使用 1 核 CPU 
+          memory: 32g # 限制最大内存为 32GB 
+ 
+    # 安全配置
+    security_opt:
+      - no-new-privileges:true  # 禁止容器获取新权限 
+ 
+    # 日志管理（限制日志大小和数量）
+    logging:
+      driver: json-file  # 日志格式为 JSON 
+      options:
+        max-size: "10m"  # 单个日志文件最大 10MB 
+        max-file: "10"    # 保留最近 10 个日志文件 
+ 
+    # 网络配置（自定义桥接网络便于服务隔离)
+    networks:
+      - backend 
+ 
+# 使用桥接模式（默认隔离，容器间可通信）
+networks:
+  backend:
+    driver: bridge  

@@ -1,0 +1,33 @@
+{
+  "name": "easy-standard-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "axios": "^1.8.4",
+    "element-plus": "^2.11.3",
+    "lodash": "^4.17.21",
+    "pinia": "^3.0.3",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.1"
+  },
+  "devDependencies": {
+    "@types/lodash": "^4.17.16",
+    "@types/node": "^22.13.10",
+    "@vitejs/plugin-vue": "^4.6.2",
+    "@vue/test-utils": "^2.4.6",
+    "jsdom": "^26.0.0",
+    "sass": "^1.86.3",
+    "typescript": "5.4.5",
+    "vite": "^4.5.13",
+    "vitest": "^0.34.6",
+    "vue-tsc": "^1.8.27"
+  }
+}
