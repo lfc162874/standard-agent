@@ -1,101 +1,417 @@
-# Easy标准智能体后端脚手架
+# Easy 标准智能体项目需求文档（AI 核心版）
 
-该目录为后端项目根目录：`agent_backend`。
+---
 
-## 技术栈
+# 一、项目背景
 
-- Java 17
-- Spring Boot 3.4.x
-- Spring Web / Validation / Security / AOP / Cache
-- MyBatis-Plus（Boot3 Starter）
-- Redis
-- Elasticsearch High Level Client
-- Springdoc OpenAPI
+当前标准行业（国家标准、行业标准、团体标准、企业标准）普遍存在以下问题：
 
-## 包结构
+1. **理解难**：条款表述专业、结构复杂，理解成本高。
+2. **比对难**：多版本、多来源标准之间差异分析复杂。
+3. **落地难**：企业在实施标准过程中缺少结构化指导。
+4. **编写难**：企业内部标准编写依赖人工经验，效率低。
 
-基础包：`com.easyai.standardagent`
+说明：
+标准检索能力已在其他系统中实现，本项目不再重复建设检索功能。本项目重点聚焦 **AI 能力增强、智能推理与标准生产能力**。
 
-- `controller`：接口层
-- `service`：业务层
-- `repository`：数据访问层（MyBatis-Plus Mapper）
-- `domain`：实体
-- `dto`：请求对象
-- `vo`：响应对象
-- `config`：安全、OpenAPI、缓存、日志AOP
-- `exception`：全局异常处理
-- `agent`：Agent 调度
-- `ai`：模型接入
-- `common`：常量、枚举、统一返回
-- `util`：工具类
+---
 
-## 已实现接口（统一前缀 `/agent-backend`）
+# 二、项目目标
 
-### 公共接口
+## 2.1 总体目标
 
-- `GET /agent-backend/health`
-- `POST /agent-backend/chat/ask`（基础智能问答，支持 Qwen3-Plus）
-- `GET /agent-backend/clauses/{id}`
-- `POST /agent-backend/clauses/search`
-- `POST /agent-backend/standards/diff`
-- `POST /agent-backend/standards/draft`
-- `POST /agent-backend/implementation`
+建设一个企业可私有化部署的 AI 标准智能体系统，实现：
 
-### 认证接口
+- 条款级可追溯问答
+- 多标准智能差异比对
+- 标准编写智能体
+- 标准实施建议生成
+- 多轮对话驱动任务执行
 
-- `POST /agent-backend/auth/register`（注册）
-- `POST /agent-backend/auth/login`（登录）
-- `POST /agent-backend/auth/refresh`（刷新令牌）
-- `POST /agent-backend/auth/logout`（登出，需携带 accessToken）
-- `POST /agent-backend/auth/change-password`（改密，需携带 accessToken）
-- `GET /agent-backend/auth/me`（当前用户信息，需携带 accessToken）
+---
 
-## 运行与测试
+## 2.2 核心业务目标
 
-```bash
-cd agent_backend
-mvn spring-boot:run
-```
+1. 提供可追溯标准问答能力（必须附条款来源）。
+2. 支持多标准结构化差异分析。
+3. 支持对话驱动自动生成标准草案。
+4. 将抽象条款转化为企业可执行实施方案。
+5. 构建企业内部 AI 标准工作流能力。
 
-```bash
-cd agent_backend
-mvn test
-```
+---
 
-Swagger 地址（启动后）：
+# 三、系统定位
 
-- `http://localhost:38888/swagger-ui.html`
-- `http://localhost:38888/v3/api-docs`
+> Easy 标准智能体 = 企业标准 AI 工作引擎
 
-## 配置说明
+本系统不是简单问答机器人，而是：
 
-`src/main/resources/application.yml` 已提供以下基础配置占位：
+- 可调用工具的 Agent
+- 可进行多轮推理
+- 可生成结构化文档
+- 可执行复杂标准分析任务
 
-- MySQL（默认库名 `db_standard_agent`，支持环境变量覆盖）
-- Redis
-- Elasticsearch
-- Agent 模型参数（`agent.model.provider` 支持 `dashscope` / `mock`）
-- DashScope（Qwen）模型参数（在 `application.yml` 直接配置 `spring.ai.dashscope`）
-- JWT（访问令牌 + 刷新令牌有效期）
-- 日志级别与 traceId 输出
+---
 
-可按环境扩展 `application-dev.yml` / `application-prod.yml`。
+# 四、系统总体架构
 
-数据库脚本：
+## 4.1 架构分层
 
-- `src/main/resources/sql/mysql/00_init_db_standard_agent.sql`（建库+建表一体化）
-- `src/main/resources/sql/mysql/01_create_database.sql`（仅建库）
-- `src/main/resources/sql/mysql/02_create_tables.sql`（仅建表）
+1. 用户交互层
+2. 智能体调度层（Agent）
+3. 工具调用层
+   - 条款向量检索工具（RAG）
+   - 标准结构解析工具
+   - 标准差异比对工具
+   - 标准草案生成工具
+   - 实施方案生成工具
+4. 数据与知识层
+   - 标准结构化数据库
+   - 条款向量数据库
+   - 元数据仓库
+5. 大模型推理层
 
-默认管理员（仅 `t_user` 为空时自动初始化）：
+---
 
-- username: `admin`
-- password: `Admin@123456`
+## 4.2 技术建议
 
-生产环境请务必修改默认密码或关闭自动初始化：
+- 后端框架：Spring Boot
+- Agent框架：Spring AI Alibaba
+- 向量存储：Elasticsearch 向量能力（Dense Vector）
+- 结构化存储：MySQL 8.x
+- 缓存：Redis
+- 文档解析：基于 GLM-OCR 模型进行标准文档结构化解析
+- 模型：支持私有化部署或API模型
 
-```yaml
-app:
-  auth:
-    bootstrap-admin-enabled: false
-```
+---
+
+# 五、核心功能模块
+
+---
+
+# 5.1 标准条款问答模块（RAG 核心能力）
+
+## 功能目标
+
+基于条款级向量检索，实现可追溯问答。
+
+## 处理流程
+
+1. 用户提问
+2. Agent 调用向量检索工具获取 TopK 条款
+3. 重排序（可选）
+4. 大模型基于引用条款生成回答
+5. 输出附来源条款编号与原文引用
+
+## 输出要求
+
+- 回答内容
+- 标准编号
+- 条款编号
+- 原文引用
+- 支持跳转原文
+
+---
+
+# 5.2 多标准智能差异比对模块
+
+## 功能目标
+
+实现标准之间的结构化语义差异分析。
+
+## 支持场景
+
+- 同一标准不同版本对比
+- 不同标准之间对比
+- 国标与行标对比
+- 行标与企业标准对比
+
+## 核心能力
+
+1. 条款结构对齐
+2. 相似条款匹配
+3. 语义差异识别
+4. 差异摘要生成
+
+## 输出内容
+
+- 条款差异对照表
+- 结构化差异报告
+- 变更重点说明
+
+---
+
+# 5.3 标准编写智能体模块（AI 生成能力）
+
+## 功能目标
+
+通过多轮对话生成企业标准草案。
+
+## 智能体流程
+
+1. 询问行业背景
+2. 确认适用范围
+3. 确认执行主体
+4. 确认参考标准
+5. 自动生成结构化草案
+6. 支持迭代修改
+
+## 草案结构
+
+1. 范围
+2. 规范性引用文件
+3. 术语和定义
+4. 技术要求
+5. 检验方法
+6. 实施要求
+
+支持导出 Word / PDF。
+
+---
+
+# 5.4 标准实施建议生成模块
+
+## 功能目标
+
+将标准条款转化为企业可执行操作方案。
+
+## 输出内容
+
+- 执行步骤拆解
+- 流程建议
+- 设备与人员配置建议
+- 检查频次建议
+- 记录与留档模板建议
+
+---
+
+# 六、非功能需求
+
+## 6.1 可追溯性
+
+- 每次问答记录引用条款ID
+- 支持引用日志审计
+- 可追溯回答来源
+
+## 6.2 权限控制
+
+- 企业数据隔离
+- 多角色管理
+
+## 6.3 安全性
+
+- 支持私有化部署
+- 数据不出企业
+
+## 6.4 性能目标
+
+- 单次问答响应时间 < 5 秒
+- 支持 100+ 并发用户
+
+---
+
+# 七、数据设计要求
+
+## 7.1 标准结构化数据
+
+- 标准编号
+- 标准名称
+- 发布单位
+- 发布时间
+- 条款层级结构
+- 条款文本
+- 条款向量数据
+
+## 7.2 向量数据要求
+
+- 每条款独立向量化
+- 支持 TopK 检索
+- 支持重排序
+- 支持语义相似度匹配
+
+---
+
+# 八、智能体设计
+
+## 8.1 Agent 分类
+
+1. 条款问答 Agent
+2. 差异分析 Agent
+3. 标准编写 Agent
+4. 实施建议 Agent
+
+## 8.2 Agent 能力要求
+
+- 多轮对话
+- 工具调用
+- 结构化输出
+- 上下文记忆
+- 可插拔模型
+
+---
+
+# 九、实施阶段规划
+
+## 阶段一（MVP）
+
+- 条款级 RAG 问答
+- 可追溯输出
+
+## 阶段二
+
+- 智能差异比对
+- 差异报告生成
+
+## 阶段三
+
+- 标准编写智能体
+- 实施建议生成
+
+---
+
+# 十、项目定位总结
+
+> Easy 标准智能体 = 企业内部标准 AI 生产与分析引擎
+
+---
+
+# 十一、技术架构设计
+
+---
+
+# 11.1 总体技术架构说明
+
+本系统采用前后端分离架构，后端以 Spring 生态为核心，结合大模型能力与 Agent 调度框架，实现标准智能体能力。整体架构遵循高可扩展、高可维护、可私有化部署原则。
+
+---
+
+# 11.2 前端技术栈
+
+## 1. 基础框架
+
+- Vue 3
+- TypeScript
+- Vite
+
+## 2. UI 框架
+
+- Element Plus / Ant Design Vue
+
+## 3. 状态管理
+
+- Pinia
+
+## 4. 网络请求
+
+- Axios
+
+## 5. 富文本与文档能力
+
+- 富文本编辑器（用于标准草案编辑）
+- Markdown 渲染
+- 支持结构化条款展示
+
+## 6. 可视化能力
+
+- 差异比对高亮展示
+- 条款对照视图
+- 折叠式条款结构树
+
+---
+
+# 11.3 后端技术栈
+
+## 1. 基础框架
+
+- Spring Boot 3.x
+- Spring MVC
+- Spring Validation
+
+## 2. AI 与 Agent 框架
+
+- Spring AI Alibaba
+- 自定义 Agent 调度引擎
+- 工具调用机制（Tool Calling）
+
+## 3. 数据库与存储
+
+- MySQL 8.x（结构化数据存储）
+- Elasticsearch 向量能力（Dense Vector + KNN 检索）
+- Redis（缓存与会话管理）
+
+## 4. 数据访问层
+
+- MyBatis-Plus
+
+## 5. 文件处理能力
+
+- 基于 GLM-OCR 的标准文档识别与结构化解析
+- 条款结构抽取模块
+- 文档导出（Word / PDF）
+
+## 6. 权限与安全
+
+- Spring Security
+- JWT
+- 企业级数据隔离设计
+
+---
+
+# 11.4 AI 技术栈
+
+## 1. 大模型支持
+
+- 基于 Spring AI Alibaba 对接通义千问等模型
+- 支持 OpenAI 兼容协议模型接入
+- 支持私有化大模型部署
+- 支持多模型路由与降级策略
+
+## 2. RAG 架构
+
+- 条款级切分
+- 向量化存储
+- TopK 检索
+- 重排序（可选）
+- 引用增强生成
+
+## 3. Agent 工作流能力
+
+- 多轮对话记忆
+- 工具调用编排
+- 任务拆解能力
+- 结构化输出控制
+
+---
+
+# 11.5 系统部署架构
+
+## 1. 部署方式
+
+- 支持 Docker 容器化部署
+- 支持私有化部署
+
+## 2. 架构模式
+
+- 单体可扩展架构（MVP 阶段）
+- 后续可升级为微服务架构
+
+## 3. 可扩展能力
+
+- 模型替换能力
+- 向量数据库可替换
+- 工具模块可插拔
+
+---
+
+# 11.6 技术设计原则
+
+1. AI 能力与业务解耦
+2. Agent 调度与工具解耦
+3. 向量检索与结构化数据分离
+4. 可观测性与日志追踪能力
+5. 支持未来多模型接入
+
+---
+
+（文档结束）
+
